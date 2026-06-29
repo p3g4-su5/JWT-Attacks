@@ -31,11 +31,13 @@ This lab uses a JWT-based mechanism for handling sessions. Due to implementation
 
 To solve the lab, modify your session token to gain access to the admin panel at /admin, then delete the user carlos.
 
-You can log in to your own account using the following credentials: wiener:peter
+You can log in to your own account using the following credentials: wiener:peter **Tool : Burp suite** 
 
-**Tool : Burp suite** 
 
-1. As Burp Suite starts login to your account with the credentials given.
+
+**Solution:**
+
+<br> 1. As Burp Suite starts login to your account with the credentials given.
 
 
 <br> 2. In Burp, go to the Proxy > HTTP history tab and look at the post-login GET /my-account request. Observe that your session cookie is a JWT.
@@ -83,6 +85,8 @@ To solve the lab, modify your session token to gain access to the admin panel at
 
 You can log in to your own account using the following credentials: wiener:peter
 
+**Solution:**
+
 <br> 1. Sames as before as you login intercerpt with Burp suite. Go to the Proxy > HTTP history tab and look at the post-login GET /my-account request.
 
 <br> 2. Double-click the payload part of the token to view its decoded JSON form in the Inspector panel. Notice that the sub claim contains your username. Send this request to Burp Repeater.
@@ -116,13 +120,69 @@ You can log in to your own account using the following credentials: wiener:peter
 
 
 
+## Brute-Forcing Secret Keys
+
+HS256-style algorithms rely on a secret string that must be unguessable, like a password. Developers sometimes leave default/placeholder secrets or hardcoded example secrets from copy-pasted code — making them brute-forceable with a wordlist of known secrets.
+
+**Using hashcat** (preinstalled on Kali):
+```
+hashcat -a 0 -m 16500 <jwt> <wordlist>
+```
+Hashcat signs the JWT's header+payload with each wordlist secret and compares against the real signature. A match reveals the secret (`<jwt>:<secret>`). Since it runs locally, it's fast even on large wordlists — use `--show` to view results on repeat runs.
+
+Once you have the secret, you can re-sign any forged JWT yourself, giving full control over header and payload values.
+
+If the server uses an extremely weak secret, it may even be possible to brute-force this character-by-character rather than using a wordlist.
 
 
+### Lab: JWT authentication bypass via weak signing key
+
+This lab uses a JWT-based mechanism for handling sessions. It uses an extremely weak secret key to both sign and verify tokens. This can be easily brute-forced using a wordlist of common secrets.
+
+To solve the lab, first brute-force the website's secret key. Once you've obtained this, use it to sign a modified session token that gives you access to the admin panel at /admin, then delete the user carlos.
+
+You can log in to your own account using the following credentials: wiener:peter
+
+**Solution:**
+
+<br> 1. In Burp, load the JWT Editor extension from the BApp store.
+
+<br> 2. In the lab, log in to your own account and send the post-login GET /my-account request to Burp Repeater.
+
+<br> 3. In Burp Repeater, change the path to /admin and send the request. Observe that the admin panel is only accessible when logged in as the administrator user.
+
+<br> 4. Copy the JWT (Session Cookie) and brute-force the secret. You can do this using hashcat as follows:
+
+<br> `hashcat -a 0 -m 16500 <YOUR-JWT> /path/to/jwt.secrets.list`
+
+<img width="1708" height="926" alt="image" src="https://github.com/user-attachments/assets/280c592d-45a6-4ee6-9e26-3aae4f421528" />
+
+<br> 5. In Burp, go to the JWT Editor Keys tab and click New Symmetric Key. In the dialog, click Generate to generate a new key. Note that you don't need to select a key size as this will automatically be updated later. Select `Specific secret` and in the space give paste the secret you cracked. Click OK to save the key.
+
+<img width="622" height="506" alt="image" src="https://github.com/user-attachments/assets/7c2671a1-9be9-4fb9-8752-8916423652d3" />
+
+<br> 6. Go back to the GET /admin request in Burp Repeater and switch to the extension-generated JSON Web Token message editor tab.
+
+<img width="1708" height="926" alt="image" src="https://github.com/user-attachments/assets/e83beb9c-f08d-4ea8-aaf1-2c4e64f79f9d" />
+
+<br> 7. In the payload, change the value of the sub claim to administrator
+
+<img width="647" height="735" alt="image" src="https://github.com/user-attachments/assets/1b3a2609-a02d-41be-96cb-800cd8e9bf89" />
 
 
+<br> 8. At the bottom of the tab, click Sign, then select the key that you generated in the previous section.
+
+<img width="1708" height="960" alt="image" src="https://github.com/user-attachments/assets/09b936e0-1e3c-44a8-87b3-8bfaf13e915b" />
 
 
+<br> 9. Make sure that the Don't modify header option is selected, then click OK. The modified token is now signed with the correct signature.
 
+<br> 10. Send the request and observe that you have successfully accessed the admin panel.
+<img width="1708" height="926" alt="image" src="https://github.com/user-attachments/assets/d9095864-3ede-4280-9a40-958b9433e3d7" />
+
+<br> 11. Lastly is copy the JWT and replace it in the Session Cookie, then delete user `carlos` to complete the lab.
+
+<img width="1708" height="926" alt="image" src="https://github.com/user-attachments/assets/38c1132e-4059-4f90-ae09-5792c512c789" />
 
 
 
